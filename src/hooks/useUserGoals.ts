@@ -63,7 +63,15 @@ export function useUserGoals() {
         setGoals(defaultGoals);
       }
     } catch (e) {
-      console.error("Failed to fetch user goals from Supabase", e);
+      console.warn("Supabase fetch notice for user goals, using defaults:", e);
+      const defaultGoals: UserGoals = {
+        targetWeight: 0,
+        targetBf: 0,
+        targetCalories: NUTRITION_TARGETS[user.name]?.calories ?? DEFAULT_NUTRITION.calories,
+        targetProtein: NUTRITION_TARGETS[user.name]?.protein ?? DEFAULT_NUTRITION.protein,
+        targetEnergy: 4.0,
+      };
+      setGoals(defaultGoals);
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useUser } from './useUser';
 import { supabase } from '@/lib/supabase';
 import { addDays, format, parseISO } from 'date-fns';
@@ -11,14 +11,40 @@ export type Cycle = {
   is_active: boolean;
 };
 
+const DEFAULT_CYCLE_START = '2026-04-06';
+const DEFAULT_CYCLE_END = '2026-06-28';
+
 export function useCycle() {
   const user = useUser();
-  const [cycle, setCycle] = useState<Cycle | null>(null);
+  const [cycle, setCycle] = useState<Cycle | null>(() => {
+    try {
+      const saved = localStorage.getItem('w12_active_cycle');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch {}
+    return null;
+  });
   const [loading, setLoading] = useState(true);
 
-  const fetchCycle = async () => {
-    if (!user) return;
+  const fetchCycle = useCallback(async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     
+    // Check cached cycle for this user
+    let cachedCycle: Cycle | null = null;
+    try {
+      const cached = localStorage.getItem(`w12_cycle_${user.name}`) || localStorage.getItem('w12_active_cycle');
+      if (cached) {
+        cachedCycle = JSON.parse(cached);
+        if (cachedCycle) {
+          setCycle(cachedCycle);
+        }
+      }
+    } catch {}
+
     try {
       const { data, error } = await supabase
         .from('cycles')
@@ -29,18 +55,73 @@ export function useCycle() {
         .limit(1)
         .maybeSingle();
 
-      if (error && error.code !== 'PGRST116') throw error;
-      setCycle(data);
+      if (error && error.code !== 'PGRST116') {
+        throw error;
+      }
+      
+      if (data) {
+        setCycle(data);
+        localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(data));
+        localStorage.setItem('w12_active_cycle', JSON.stringify(data));
+      } else if (!cachedCycle) {
+        // Create initial default cycle for user
+        const defaultCycle: Cycle = {
+          id: `cycle_${Date.now()}`,
+          user_name: user.name,
+          start_date: DEFAULT_CYCLE_START,
+          end_date: DEFAULT_CYCLE_END,
+          is_active: true
+        };
+
+        try {
+          const { data: inserted } = await supabase
+            .from('cycles')
+            .insert([{
+              user_name: user.name,
+              start_date: DEFAULT_CYCLE_START,
+              end_date: DEFAULT_CYCLE_END,
+              is_active: true
+            }])
+            .select()
+            .single();
+
+          if (inserted) {
+            setCycle(inserted);
+            localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(inserted));
+            localStorage.setItem('w12_active_cycle', JSON.stringify(inserted));
+            return;
+          }
+        } catch {
+          // Silent catch on insert
+        }
+
+        setCycle(defaultCycle);
+        localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(defaultCycle));
+        localStorage.setItem('w12_active_cycle', JSON.stringify(defaultCycle));
+      }
     } catch (e) {
-      console.error("Failed to fetch cycle from Supabase", e);
+      console.warn("Supabase fetch notice (using cached cycle):", e);
+      // Ensure we have a valid cycle object even during network disconnection
+      if (!cycle && !cachedCycle) {
+        const fallback: Cycle = {
+          id: `local_cycle_${Date.now()}`,
+          user_name: user.name,
+          start_date: DEFAULT_CYCLE_START,
+          end_date: DEFAULT_CYCLE_END,
+          is_active: true
+        };
+        setCycle(fallback);
+        localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(fallback));
+        localStorage.setItem('w12_active_cycle', JSON.stringify(fallback));
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     fetchCycle();
-  }, [user]);
+  }, [fetchCycle]);
 
   const startNewCycle = async (startDate: string) => {
     if (!user) return;
@@ -48,6 +129,14 @@ export function useCycle() {
     const start = parseISO(startDate);
     const end = addDays(start, 12 * 7); // 12 weeks
     const endDate = format(end, 'yyyy-MM-dd');
+
+    const newCycleObj: Cycle = {
+      id: `cycle_${Date.now()}`,
+      user_name: user.name,
+      start_date: startDate,
+      end_date: endDate,
+      is_active: true
+    };
 
     try {
       // Deactivate old cycles
@@ -68,11 +157,19 @@ export function useCycle() {
         .single();
 
       if (error) throw error;
-      setCycle(data);
+      if (data) {
+        setCycle(data);
+        localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(data));
+        localStorage.setItem('w12_active_cycle', JSON.stringify(data));
+        return;
+      }
     } catch (e) {
-      console.error("Failed to start new cycle", e);
-      throw e;
+      console.warn("Failed to start new cycle on Supabase, saving locally:", e);
     }
+
+    setCycle(newCycleObj);
+    localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(newCycleObj));
+    localStorage.setItem('w12_active_cycle', JSON.stringify(newCycleObj));
   };
 
   const updateCycleDates = async (newStartDate: string) => {
@@ -81,6 +178,12 @@ export function useCycle() {
     const start = parseISO(newStartDate);
     const end = addDays(start, 12 * 7); // 12 weeks
     const endDate = format(end, 'yyyy-MM-dd');
+
+    const updatedCycle: Cycle = {
+      ...cycle,
+      start_date: newStartDate,
+      end_date: endDate
+    };
 
     try {
       const { data, error } = await supabase
@@ -91,12 +194,21 @@ export function useCycle() {
         .single();
 
       if (error) throw error;
-      setCycle(data);
+      if (data) {
+        setCycle(data);
+        localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(data));
+        localStorage.setItem('w12_active_cycle', JSON.stringify(data));
+        return;
+      }
     } catch (e) {
-      console.error("Failed to update cycle dates", e);
-      throw e;
+      console.warn("Failed to update cycle dates on Supabase, updating locally:", e);
     }
+
+    setCycle(updatedCycle);
+    localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(updatedCycle));
+    localStorage.setItem('w12_active_cycle', JSON.stringify(updatedCycle));
   };
 
   return { cycle, startNewCycle, updateCycleDates, loading, refresh: fetchCycle };
 }
+
