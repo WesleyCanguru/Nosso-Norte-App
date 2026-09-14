@@ -1,13 +1,23 @@
-export const CYCLE_START_DATE = new Date(2026, 3, 6); // 06 de Abril de 2026 (Segunda-feira)
-export const CYCLE_END_DATE = new Date(2026, 5, 28); // 28 de Junho de 2026 (Domingo)
+export const CYCLE_START_DATE = new Date(2026, 8, 14); // 14 de Setembro de 2026 (Segunda-feira)
+export const CYCLE_END_DATE = new Date(2026, 9, 25); // 25 de Outubro de 2026 (Domingo)
 
-export function getCycleInfo() {
-  const totalDays = 84; // 12 semanas exatas
+export function getCycleInfo(customStart?: Date | string, customEnd?: Date | string) {
+  const start = customStart 
+    ? (typeof customStart === 'string' ? new Date(customStart + 'T00:00:00') : new Date(customStart))
+    : new Date(CYCLE_START_DATE);
+  start.setHours(0, 0, 0, 0);
+
+  const end = customEnd
+    ? (typeof customEnd === 'string' ? new Date(customEnd + 'T23:59:59') : new Date(customEnd))
+    : new Date(CYCLE_END_DATE);
+  end.setHours(23, 59, 59, 999);
+
+  // Calcula total de dias
+  const diffTotalTime = end.getTime() - start.getTime();
+  const totalDays = Math.max(1, Math.round(diffTotalTime / (1000 * 60 * 60 * 24)));
+  const totalWeeks = Math.max(1, Math.ceil(totalDays / 7));
   
   const today = new Date();
-  // Zera as horas para comparação de dias
-  const start = new Date(CYCLE_START_DATE);
-  start.setHours(0, 0, 0, 0);
   const now = new Date(today);
   now.setHours(0, 0, 0, 0);
 
@@ -18,19 +28,21 @@ export function getCycleInfo() {
   if (diffDays < 1) currentDay = 0;
   if (diffDays > totalDays) currentDay = totalDays;
   
-  // Cálculo simples de semana (1 a 12)
+  // Cálculo dinâmico de semana
   let currentWeek = Math.ceil(currentDay / 7);
   if (currentWeek < 1) currentWeek = 1;
-  if (currentWeek > 12) currentWeek = 12;
+  if (currentWeek > totalWeeks) currentWeek = totalWeeks;
   
   const cycleProgress = Math.round((currentDay / totalDays) * 100);
 
   return {
-    startDate: CYCLE_START_DATE,
-    endDate: CYCLE_END_DATE,
-    totalDays: totalDays,
+    startDate: start,
+    endDate: end,
+    totalDays,
+    totalWeeks,
     currentDay,
     currentWeek,
     cycleProgress
   };
 }
+

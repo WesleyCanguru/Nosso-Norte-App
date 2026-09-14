@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
-import { parseISO, format } from "date-fns";
+import { parseISO, format, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Modal } from "@/components/Modal";
 
@@ -47,14 +47,20 @@ export function Dashboard() {
   const getCycleProgress = () => {
     if (!cycle) return null;
     const start = parseISO(cycle.start_date);
+    const end = cycle.end_date ? parseISO(cycle.end_date) : addDays(start, 42);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diffTime = today.getTime() - start.getTime();
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
-    const totalDays = 84; 
+    
+    const diffTotalTime = end.getTime() - start.getTime();
+    const totalDays = Math.max(1, Math.round(diffTotalTime / (1000 * 60 * 60 * 24)));
+    const totalWeeks = Math.max(1, Math.ceil(totalDays / 7));
+    const currentWeek = Math.min(Math.max(Math.ceil(diffDays / 7), 1), totalWeeks);
+
     const progress = Math.min(Math.max((diffDays / totalDays) * 100, 0), 100);
     const currentDay = Math.min(Math.max(diffDays, 0), totalDays);
-    return { currentDay, totalDays, progress };
+    return { currentDay, totalDays, totalWeeks, currentWeek, progress };
   };
 
   const cycleInfo = getCycleProgress();
@@ -85,14 +91,11 @@ export function Dashboard() {
       const { data: dddTasks } = await supabase.from('tasks').select('*').eq('user_name', user.name).eq('completed', false);
       
       let outcomesData: any[] = [];
-      if (cycle) {
-        const { data: goals } = await supabase
-          .from('cycle_outcomes')
-          .select('*')
-          .eq('cycle_id', cycle.id)
-          .eq('user_name', user.name);
-        outcomesData = goals || [];
-      }
+      const { data: goals } = await supabase
+        .from('cycle_outcomes')
+        .select('*')
+        .eq('user_name', user.name);
+      outcomesData = goals || [];
 
       const mappedHabits = habits?.map(h => {
         const weeklyCompletions = logs?.filter(l => l.habit_id === h.id && l.completed === true).length || 0;
@@ -411,8 +414,8 @@ export function Dashboard() {
       <div className="space-y-6 mb-12">
         <div className="flex items-end justify-between px-2 md:px-0">
           <div>
-            <h2 className="text-xl md:text-2xl font-display font-bold text-secondary uppercase tracking-tight">Missões das 12 Semanas</h2>
-            <p className="text-text-muted mt-1 font-medium text-[9px] md:text-[10px]">As missões que definirão o sucesso deste ciclo de 12 semanas.</p>
+            <h2 className="text-xl md:text-2xl font-display font-bold text-secondary uppercase tracking-tight">Missões do Ciclo (6 Semanas)</h2>
+            <p className="text-text-muted mt-1 font-medium text-[9px] md:text-[10px]">As missões que definirão o sucesso deste sprint de 6 semanas até a nossa mudança.</p>
           </div>
           <button onClick={() => navigate("/metas")} className="text-[8px] md:text-[9px] font-bold text-primary uppercase tracking-[0.3em] hover:opacity-70 transition-opacity">Ver Todas</button>
         </div>
@@ -780,7 +783,7 @@ export function Dashboard() {
                     className="w-full bg-background border border-surface-border rounded-xl px-4 py-4 text-sm focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all font-medium"
                   />
                   <p className="text-[9px] text-text-muted px-2 py-1">
-                    A data de término será recalculada automaticamente para 12 semanas a partir desta data.
+                    A data de término será recalculada automaticamente para 6 semanas a partir desta data.
                   </p>
                 </div>
               </div>

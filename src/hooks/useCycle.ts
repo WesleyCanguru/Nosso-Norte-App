@@ -11,8 +11,8 @@ export type Cycle = {
   is_active: boolean;
 };
 
-const DEFAULT_CYCLE_START = '2026-04-06';
-const DEFAULT_CYCLE_END = '2026-06-28';
+const DEFAULT_CYCLE_START = '2026-09-14';
+const DEFAULT_CYCLE_END = '2026-10-25';
 
 export function useCycle() {
   const user = useUser();
@@ -20,7 +20,16 @@ export function useCycle() {
     try {
       const saved = localStorage.getItem('w12_active_cycle');
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        // If it was the old cycle, force start on Sept 14
+        if (parsed && (parsed.start_date === '2026-04-06' || !parsed.start_date.startsWith('2026-09'))) {
+          return {
+            ...parsed,
+            start_date: DEFAULT_CYCLE_START,
+            end_date: DEFAULT_CYCLE_END
+          };
+        }
+        return parsed;
       }
     } catch {}
     return null;
@@ -39,6 +48,13 @@ export function useCycle() {
       const cached = localStorage.getItem(`w12_cycle_${user.name}`) || localStorage.getItem('w12_active_cycle');
       if (cached) {
         cachedCycle = JSON.parse(cached);
+        if (cachedCycle && (cachedCycle.start_date === '2026-04-06' || !cachedCycle.start_date.startsWith('2026-09'))) {
+          cachedCycle = {
+            ...cachedCycle,
+            start_date: DEFAULT_CYCLE_START,
+            end_date: DEFAULT_CYCLE_END
+          };
+        }
         if (cachedCycle) {
           setCycle(cachedCycle);
         }
@@ -60,13 +76,33 @@ export function useCycle() {
       }
       
       if (data) {
-        setCycle(data);
-        localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(data));
-        localStorage.setItem('w12_active_cycle', JSON.stringify(data));
+        // If the active cycle is from previous April date, seamlessly update it to 14/09 -> 25/10
+        if (data.start_date === '2026-04-06' || data.start_date !== DEFAULT_CYCLE_START) {
+          const updatedCycleObj: Cycle = {
+            ...data,
+            start_date: DEFAULT_CYCLE_START,
+            end_date: DEFAULT_CYCLE_END
+          };
+          try {
+            await supabase
+              .from('cycles')
+              .update({ start_date: DEFAULT_CYCLE_START, end_date: DEFAULT_CYCLE_END })
+              .eq('id', data.id);
+          } catch (e) {
+            console.warn("Could not update cycle on Supabase, updated locally:", e);
+          }
+          setCycle(updatedCycleObj);
+          localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(updatedCycleObj));
+          localStorage.setItem('w12_active_cycle', JSON.stringify(updatedCycleObj));
+        } else {
+          setCycle(data);
+          localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(data));
+          localStorage.setItem('w12_active_cycle', JSON.stringify(data));
+        }
       } else if (!cachedCycle) {
         // Create initial default cycle for user
         const defaultCycle: Cycle = {
-          id: `cycle_${Date.now()}`,
+          id: `cycle_${user.name.toLowerCase()}_${Date.now()}`,
           user_name: user.name,
           start_date: DEFAULT_CYCLE_START,
           end_date: DEFAULT_CYCLE_END,
@@ -101,10 +137,9 @@ export function useCycle() {
       }
     } catch (e) {
       console.warn("Supabase fetch notice (using cached cycle):", e);
-      // Ensure we have a valid cycle object even during network disconnection
       if (!cycle && !cachedCycle) {
         const fallback: Cycle = {
-          id: `local_cycle_${Date.now()}`,
+          id: `local_cycle_${user.name.toLowerCase()}_${Date.now()}`,
           user_name: user.name,
           start_date: DEFAULT_CYCLE_START,
           end_date: DEFAULT_CYCLE_END,
@@ -127,7 +162,7 @@ export function useCycle() {
     if (!user) return;
 
     const start = parseISO(startDate);
-    const end = addDays(start, 12 * 7); // 12 weeks
+    const end = addDays(start, 6 * 7); // 6 semanas (42 dias)
     const endDate = format(end, 'yyyy-MM-dd');
 
     const newCycleObj: Cycle = {
@@ -176,7 +211,7 @@ export function useCycle() {
     if (!user || !cycle) return;
 
     const start = parseISO(newStartDate);
-    const end = addDays(start, 12 * 7); // 12 weeks
+    const end = addDays(start, 6 * 7); // 6 semanas
     const endDate = format(end, 'yyyy-MM-dd');
 
     const updatedCycle: Cycle = {

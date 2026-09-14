@@ -23,7 +23,7 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "./Button";
 import { useCycle } from "@/hooks/useCycle";
 import { motion, AnimatePresence } from "motion/react";
-import { parseISO, format } from "date-fns";
+import { parseISO, format, addDays } from "date-fns";
 
 const navItems = [
   { name: "Início", path: "/", icon: LayoutDashboard },
@@ -56,14 +56,20 @@ export function Layout({ user, onLogout }: { user: { name: string }, onLogout: (
   const getCycleProgress = () => {
     if (!cycle) return null;
     const start = parseISO(cycle.start_date);
+    const end = cycle.end_date ? parseISO(cycle.end_date) : addDays(start, 42);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diffTime = today.getTime() - start.getTime();
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
-    const totalDays = 84; 
+    
+    const diffTotalTime = end.getTime() - start.getTime();
+    const totalDays = Math.max(1, Math.round(diffTotalTime / (1000 * 60 * 60 * 24)));
+    const totalWeeks = Math.max(1, Math.ceil(totalDays / 7));
+    const currentWeek = Math.min(Math.max(Math.ceil(diffDays / 7), 1), totalWeeks);
+
     const progress = Math.min(Math.max((diffDays / totalDays) * 100, 0), 100);
     const currentDay = Math.min(Math.max(diffDays, 0), totalDays);
-    return { currentDay, totalDays, progress };
+    return { currentDay, totalDays, totalWeeks, currentWeek, progress };
   };
 
   const cycleInfo = getCycleProgress();
