@@ -25,7 +25,7 @@ import { useUser } from "@/hooks/useUser";
 import { useUserGoals } from "@/hooks/useUserGoals";
 import { useCycle } from "@/hooks/useCycle";
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
-import { supabase } from "@/lib/supabase";
+import { supabase, isSupabaseFetchError } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
 import { Modal } from "@/components/Modal";
@@ -106,6 +106,7 @@ export function Metas() {
 
   const fetchHabits = async () => {
     if (!user) return;
+    const cacheKey = `w12_habits_${user.name}`;
     try {
       const { data, error } = await supabase
         .from('habits')
@@ -114,9 +115,19 @@ export function Metas() {
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      setHabits(data || []);
+      const list = data || [];
+      setHabits(list);
+      localStorage.setItem(cacheKey, JSON.stringify(list));
     } catch (error) {
-      console.error("Error fetching habits:", error);
+      if (isSupabaseFetchError(error)) {
+        console.warn("Supabase indisponível ao carregar hábitos (usando cache local).");
+      } else {
+        console.error("Error fetching habits:", error);
+      }
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) setHabits(JSON.parse(cached));
+      } catch {}
     } finally {
       setLoading(false);
     }
@@ -178,6 +189,7 @@ export function Metas() {
 
   const fetchOutcomes = async () => {
     if (!user) return;
+    const cacheKey = `w12_outcomes_${user.name}`;
     try {
       // Fetch all outcomes for this user to preserve and display all goals
       const { data, error } = await supabase
@@ -187,13 +199,32 @@ export function Metas() {
         .order('position', { ascending: true, nullsFirst: false });
       
       if (error) {
-         const fallback = await supabase.from('cycle_outcomes').select('*').eq('user_name', user.name);
-         setOutcomes(fallback.data || []);
-         return;
+        if (isSupabaseFetchError(error)) {
+          console.warn("Supabase indisponível ao carregar metas (usando cache local).");
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) setOutcomes(JSON.parse(cached));
+          return;
+        }
+        const fallback = await supabase.from('cycle_outcomes').select('*').eq('user_name', user.name);
+        if (fallback.error) throw fallback.error;
+        const list = fallback.data || [];
+        setOutcomes(list);
+        localStorage.setItem(cacheKey, JSON.stringify(list));
+        return;
       }
-      setOutcomes(data || []);
+      const list = data || [];
+      setOutcomes(list);
+      localStorage.setItem(cacheKey, JSON.stringify(list));
     } catch (e) {
-      console.error("Erro ao buscar metas:", e);
+      if (isSupabaseFetchError(e)) {
+        console.warn("Supabase indisponível ao carregar metas (usando cache local).");
+      } else {
+        console.error("Erro ao buscar metas:", e);
+      }
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) setOutcomes(JSON.parse(cached));
+      } catch {}
     }
   };
 

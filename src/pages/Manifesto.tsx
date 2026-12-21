@@ -17,7 +17,7 @@ import {
   BookOpen,
   RotateCcw
 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase, isSupabaseFetchError } from "@/lib/supabase";
 import { useUser } from "@/hooks/useUser";
 import { useCycle } from "@/hooks/useCycle";
 import { cn } from "@/lib/utils";
@@ -171,25 +171,53 @@ export function Manifesto() {
   };
 
   const fetchActiveOutcomes = async () => {
-    if (!user || !cycle) return;
+    if (!user) {
+      setLoadingOutcomes(false);
+      return;
+    }
     setLoadingOutcomes(true);
+    const cacheKey = `w12_outcomes_${user.name}`;
     try {
       const { data, error } = await supabase
         .from('cycle_outcomes')
         .select('*')
         .eq('user_name', user.name)
-        .eq('cycle_id', cycle.id)
         .order('position', { ascending: true })
         .order('created_at', { ascending: true });
 
       if (error) {
-        console.error("Erro ao carregar missões do ciclo:", error);
-        setActiveOutcomes([]);
+        if (isSupabaseFetchError(error)) {
+          console.warn("Supabase indisponível ao carregar missões (usando cache local).");
+          const cached = localStorage.getItem(cacheKey);
+          setActiveOutcomes(cached ? JSON.parse(cached) : []);
+          return;
+        }
+        // Fallback sem coluna position caso a tabela não tenha ordenação customizada
+        const fallback = await supabase
+          .from('cycle_outcomes')
+          .select('*')
+          .eq('user_name', user.name);
+        if (fallback.error) throw fallback.error;
+        const list = fallback.data || [];
+        setActiveOutcomes(list);
+        localStorage.setItem(cacheKey, JSON.stringify(list));
       } else {
-        setActiveOutcomes(data || []);
+        const list = data || [];
+        setActiveOutcomes(list);
+        localStorage.setItem(cacheKey, JSON.stringify(list));
       }
     } catch (err) {
-      console.error("Erro ao carregar missões do ciclo:", err);
+      if (isSupabaseFetchError(err)) {
+        console.warn("Supabase indisponível ao carregar missões (usando cache local).");
+      } else {
+        console.error("Erro ao carregar missões do ciclo:", err);
+      }
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        setActiveOutcomes(cached ? JSON.parse(cached) : []);
+      } catch {
+        setActiveOutcomes([]);
+      }
     } finally {
       setLoadingOutcomes(false);
     }
