@@ -176,7 +176,7 @@ export function Estatisticas() {
 
       if (cycle) {
         const cycleStart = parseISO(cycle.start_date);
-        const cycleEnd = cycle.end_date ? parseISO(cycle.end_date) : addDays(cycleStart, 42);
+        const cycleEnd = cycle.end_date ? parseISO(cycle.end_date) : addDays(cycleStart, 84);
         const totalWeeks = Math.max(1, Math.ceil((cycleEnd.getTime() - cycleStart.getTime()) / (1000 * 3600 * 24 * 7)));
         const totalExpectedPerWeek = habits.reduce((acc, h) => acc + (h.frequency_per_week || 7), 0) || 0;
 
@@ -318,7 +318,7 @@ export function Estatisticas() {
           Estatísticas
         </h1>
         <p className="text-text-muted text-base md:text-lg max-w-lg font-medium">
-          Acompanhamento de execução e métricas no Sprint de 6 Semanas (Missão Europa).
+          Acompanhamento de execução e métricas no Ano de 12 Semanas.
         </p>
       </header>
 
@@ -354,7 +354,7 @@ export function Estatisticas() {
             <div>
               <h2 className="text-2xl font-display font-bold text-secondary">Execução Semanal</h2>
               <p className="text-xs text-text-muted font-medium mt-1">
-                Sua jornada e taxa de adesão nas {weeklyData.length || 6} semanas do ciclo
+                Sua jornada e taxa de adesão nas {weeklyData.length || 12} semanas do ciclo
               </p>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto px-3.5 py-1.5 bg-primary/10 rounded-full border border-primary/20">
@@ -367,7 +367,7 @@ export function Estatisticas() {
           <div className="flex items-center justify-between text-xs text-text-muted bg-surface-hover/40 px-3.5 py-2 rounded-xl border border-surface-border/50 md:hidden">
             <span className="flex items-center gap-1.5">
               <span>💡</span>
-              <span>Deslize para navegar pelas {weeklyData.length || 6} semanas</span>
+              <span>Deslize para navegar pelas {weeklyData.length || 12} semanas</span>
             </span>
             <span className="font-bold text-primary text-[10px] uppercase tracking-wider">⟵ Deslize ⟶</span>
           </div>

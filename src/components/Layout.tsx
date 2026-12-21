@@ -4,7 +4,6 @@ import {
   Zap, 
   ListTodo, 
   Target,
-  Timer, 
   LineChart, 
   Archive,
   LogOut,
@@ -31,7 +30,6 @@ const navItems = [
   { name: "Manifesto", path: "/manifesto", icon: Compass },
   { name: "Hábitos", path: "/habitos", icon: Zap },
   { name: "DDD", path: "/ddd", icon: ListTodo },
-  { name: "Pomodoro", path: "/pomodoro", icon: Timer },
   { name: "Estatísticas", path: "/estatisticas", icon: LineChart },
   { name: "Baú", path: "/bau", icon: Archive },
 ];
@@ -56,7 +54,7 @@ export function Layout({ user, onLogout }: { user: { name: string }, onLogout: (
   const getCycleProgress = () => {
     if (!cycle) return null;
     const start = parseISO(cycle.start_date);
-    const end = cycle.end_date ? parseISO(cycle.end_date) : addDays(start, 42);
+    const end = cycle.end_date ? parseISO(cycle.end_date) : addDays(start, 84);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diffTime = today.getTime() - start.getTime();

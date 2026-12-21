@@ -533,12 +533,12 @@ export function Manifesto() {
             </div>
 
             <span className="bg-primary/10 text-primary border border-primary/20 px-2.5 py-1 rounded-full text-[8px] font-extrabold uppercase tracking-widest">
-              6 SEMANAS
+              12 SEMANAS
             </span>
           </div>
 
           <p className="text-text-muted text-xs font-light">
-            Grandes prioridades inegociáveis para o ciclo de 6 semanas:
+            Grandes prioridades inegociáveis para as 12 semanas atuais:
           </p>
 
           {loadingOutcomes ? (
@@ -726,7 +726,7 @@ export function Manifesto() {
           <div className="bg-primary/10 border border-primary/20 rounded-2xl p-4 flex gap-3 items-center">
             <Compass className="w-6 h-6 text-primary shrink-0" />
             <p className="text-xs font-semibold text-secondary leading-normal">
-              Um novo sprint de 6 semanas está em andamento (Missão Europa)! Hora de garantir que sua bússola continua apontando para o seu verdadeiro norte.
+              Um novo ciclo de 12 semanas está em andamento! Hora de garantir que sua bússola continua apontando para o seu verdadeiro norte.
             </p>
           </div>
 

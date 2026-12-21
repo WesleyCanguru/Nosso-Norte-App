@@ -299,7 +299,7 @@ export function Metas() {
     if (!cycle) return null;
     try {
       const start = parseISO(cycle.start_date);
-      const end = cycle.end_date ? parseISO(cycle.end_date) : addDays(start, 42);
+      const end = cycle.end_date ? parseISO(cycle.end_date) : addDays(start, 84);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const diffTime = today.getTime() - start.getTime();
@@ -444,10 +444,10 @@ export function Metas() {
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full border border-white/10">
                 <div className="w-1.5 h-1.5 bg-primary animate-pulse rounded-full" />
-                <span className="text-[8px] font-bold uppercase tracking-[0.3em]">Missão Europa &middot; 42 Dias de Foco</span>
+                <span className="text-[8px] font-bold uppercase tracking-[0.3em]">Configurar Jornada</span>
               </div>
-              <h2 className="text-2xl md:text-4xl font-display font-bold leading-[1.1] uppercase tracking-tighter">Sprint de <span className="text-primary italic">6 Semanas.</span></h2>
-              <p className="text-white/60 text-sm md:text-base max-w-lg font-light italic">“Um ciclo não precisa de 12 meses quando o objetivo é urgente. São 6 semanas de foco implacável até a nossa mudança.”</p>
+              <h2 className="text-2xl md:text-4xl font-display font-bold leading-[1.1] uppercase tracking-tighter">O Ano em <span className="text-primary italic">12 Semanas.</span></h2>
+              <p className="text-white/60 text-sm md:text-base max-w-lg font-light italic">“Um ano não tem 12 meses. Tem {cycle ? "12 semanas" : "o quanto você desejar"}. O tempo é curto, a execução deve ser implacável.”</p>
             </div>
             {cycle && cycleInfo && (
               <div className="space-y-5 pt-3 max-w-sm">
@@ -480,12 +480,12 @@ export function Metas() {
                 <div className="w-px h-8 bg-white/10 hidden md:block" />
                 <div className="space-y-1">
                   <p className="text-[7px] font-bold text-white/30 uppercase tracking-[0.4em]">Horizonte Final</p>
-                  <p className="text-lg md:text-xl font-display font-bold text-primary">{format(cycle.end_date ? parseISO(cycle.end_date) : addDays(parseISO(cycle.start_date), 42), "dd 'de' MMMM", { locale: ptBR })}</p>
+                  <p className="text-lg md:text-xl font-display font-bold text-primary">{format(cycle.end_date ? parseISO(cycle.end_date) : addDays(parseISO(cycle.start_date), 84), "dd 'de' MMMM", { locale: ptBR })}</p>
                 </div>
                 <Button onClick={() => { setNewCycleStartDate(cycle.start_date); setIsCycleModalOpen(true); }} className="bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-xl px-5 py-2.5 font-bold uppercase tracking-[0.2em] text-[9px]">Redefinir Ciclo</Button>
               </div>
             ) : (
-              <Button onClick={() => setIsCycleModalOpen(true)} className="bg-primary text-secondary hover:scale-105 px-6 py-3 rounded-xl font-bold uppercase tracking-widest transition-all">Iniciar Ciclo de 6 Semanas</Button>
+              <Button onClick={() => setIsCycleModalOpen(true)} className="bg-primary text-secondary hover:scale-105 px-6 py-3 rounded-xl font-bold uppercase tracking-widest transition-all">Iniciar Ciclo de 12 Semanas</Button>
             )}
           </div>
         </div>
@@ -498,9 +498,9 @@ export function Metas() {
               <div className="w-8 h-8 md:w-10 md:h-10 bg-primary/10 rounded-xl flex items-center justify-center">
                 <Target className="w-4 h-4 text-primary" />
               </div>
-              <h2 className="text-xl md:text-3xl font-display font-bold text-secondary uppercase tracking-tight">Missões do Ciclo (6 Semanas)</h2>
+              <h2 className="text-xl md:text-3xl font-display font-bold text-secondary uppercase tracking-tight">Missões das 12 Semanas</h2>
             </div>
-            <p className="text-text-muted text-[10px] md:text-xs max-w-xl font-light">As missões que definirão o sucesso deste ciclo de 6 semanas até a mudança. Mapeie seus hábitos a cada uma delas.</p>
+            <p className="text-text-muted text-[10px] md:text-xs max-w-xl font-light">As missões que definirão o sucesso deste ciclo de 12 semanas. Mapeie seus hábitos a cada uma delas.</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <button 
@@ -856,8 +856,8 @@ export function Metas() {
             <div className="bg-surface-hover/30 border border-surface-border rounded-[2.5rem] p-8"><input type="date" value={newCycleStartDate} onChange={(e) => setNewCycleStartDate(e.target.value)} className="w-full bg-transparent border-none text-4xl font-display font-bold text-secondary outline-none text-center cursor-pointer hover:text-primary transition-colors"/><p className="text-center text-[10px] text-text-muted font-bold uppercase tracking-widest mt-4">Toque para alterar a data</p></div>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-6 bg-surface border border-surface-border rounded-3xl space-y-2"><p className="text-[8px] font-bold text-text-muted uppercase tracking-[0.2em]">Duração</p><p className="text-xl font-bold text-secondary italic">6 Semanas</p></div>
-            <div className="p-6 bg-primary/5 border border-primary/20 rounded-3xl space-y-2"><p className="text-[8px] font-bold text-primary/60 uppercase tracking-[0.2em]">Horizonte Final</p><p className="text-xl font-bold text-primary">{format(addDays(parseISO(newCycleStartDate), 42), "dd/MM/yy")}</p></div>
+            <div className="p-6 bg-surface border border-surface-border rounded-3xl space-y-2"><p className="text-[8px] font-bold text-text-muted uppercase tracking-[0.2em]">Duração</p><p className="text-xl font-bold text-secondary italic">12 Semanas</p></div>
+            <div className="p-6 bg-primary/5 border border-primary/20 rounded-3xl space-y-2"><p className="text-[8px] font-bold text-primary/60 uppercase tracking-[0.2em]">Horizonte Final</p><p className="text-xl font-bold text-primary">{format(addDays(parseISO(newCycleStartDate), 84), "dd/MM/yy")}</p></div>
           </div>
           <Button onClick={async () => { await startNewCycle(newCycleStartDate); setIsCycleModalOpen(false); }} className="w-full py-10 text-lg font-bold rounded-[2rem] bg-secondary text-white uppercase tracking-[0.2em]">Sincronizar Cronograma</Button>
         </div>
@@ -987,7 +987,7 @@ export function Metas() {
               onChange={(e) => setCompleteWeek(Number(e.target.value))} 
               className="w-full bg-surface-hover/20 border border-surface-border rounded-xl px-4 py-3 text-xs font-bold uppercase tracking-widest text-secondary outline-none focus:border-primary transition-all appearance-none cursor-pointer"
             >
-              {Array.from({ length: cycleInfo?.totalWeeks || 6 }, (_, i) => i + 1).map(w => (
+              {Array.from({ length: cycleInfo?.totalWeeks || 12 }, (_, i) => i + 1).map(w => (
                 <option key={w} value={w}>Semana {w}</option>
               ))}
             </select>

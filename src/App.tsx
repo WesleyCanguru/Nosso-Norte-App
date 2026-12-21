@@ -12,7 +12,6 @@ import { Habitos } from "./pages/Habitos";
 import { Metas } from "./pages/Metas";
 import { Manifesto } from "./pages/Manifesto";
 import { DDD } from "./pages/DDD";
-import { Pomodoro } from "./pages/Pomodoro";
 import { Estatisticas } from "./pages/Estatisticas";
 import { Bau } from "./pages/Bau";
 import { Auth } from "./components/Auth";
@@ -59,7 +58,6 @@ export default function App() {
           <Route path="manifesto" element={<Manifesto />} />
           <Route path="habitos" element={<Habitos />} />
           <Route path="ddd" element={<DDD />} />
-          <Route path="pomodoro" element={<Pomodoro />} />
           <Route path="estatisticas" element={<Estatisticas />} />
           <Route path="bau" element={<Bau />} />
           <Route path="*" element={<Navigate to="/" replace />} />

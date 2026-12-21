@@ -11,8 +11,14 @@ export type Cycle = {
   is_active: boolean;
 };
 
-const DEFAULT_CYCLE_START = '2026-09-14';
-const DEFAULT_CYCLE_END = '2026-10-25';
+const DEFAULT_CYCLE_START = '2026-04-06';
+const DEFAULT_CYCLE_END = '2026-06-28';
+
+const isTempSixWeekSprint = (c: Cycle | null | undefined) =>
+  Boolean(c && c.start_date === '2026-09-14' && c.end_date === '2026-10-25');
+
+const isLocalCycleId = (id: string) =>
+  id.startsWith('local_cycle_') || id.startsWith('cycle_');
 
 export function useCycle() {
   const user = useUser();
@@ -21,12 +27,10 @@ export function useCycle() {
       const saved = localStorage.getItem('w12_active_cycle');
       if (saved) {
         const parsed = JSON.parse(saved);
-        // If it was the old cycle, force start on Sept 14
-        if (parsed && (parsed.start_date === '2026-04-06' || !parsed.start_date.startsWith('2026-09'))) {
+        if (isTempSixWeekSprint(parsed)) {
           return {
             ...parsed,
-            start_date: DEFAULT_CYCLE_START,
-            end_date: DEFAULT_CYCLE_END
+            end_date: format(addDays(parseISO(parsed.start_date), 12 * 7), 'yyyy-MM-dd')
           };
         }
         return parsed;
@@ -48,11 +52,10 @@ export function useCycle() {
       const cached = localStorage.getItem(`w12_cycle_${user.name}`) || localStorage.getItem('w12_active_cycle');
       if (cached) {
         cachedCycle = JSON.parse(cached);
-        if (cachedCycle && (cachedCycle.start_date === '2026-04-06' || !cachedCycle.start_date.startsWith('2026-09'))) {
+        if (isTempSixWeekSprint(cachedCycle) && cachedCycle) {
           cachedCycle = {
             ...cachedCycle,
-            start_date: DEFAULT_CYCLE_START,
-            end_date: DEFAULT_CYCLE_END
+            end_date: format(addDays(parseISO(cachedCycle.start_date), 12 * 7), 'yyyy-MM-dd')
           };
         }
         if (cachedCycle) {
@@ -76,17 +79,16 @@ export function useCycle() {
       }
       
       if (data) {
-        // If the active cycle is from previous April date, seamlessly update it to 14/09 -> 25/10
-        if (data.start_date === '2026-04-06' || data.start_date !== DEFAULT_CYCLE_START) {
+        if (isTempSixWeekSprint(data)) {
+          const twelveWeekEnd = format(addDays(parseISO(data.start_date), 12 * 7), 'yyyy-MM-dd');
           const updatedCycleObj: Cycle = {
             ...data,
-            start_date: DEFAULT_CYCLE_START,
-            end_date: DEFAULT_CYCLE_END
+            end_date: twelveWeekEnd
           };
           try {
             await supabase
               .from('cycles')
-              .update({ start_date: DEFAULT_CYCLE_START, end_date: DEFAULT_CYCLE_END })
+              .update({ end_date: twelveWeekEnd })
               .eq('id', data.id);
           } catch (e) {
             console.warn("Could not update cycle on Supabase, updated locally:", e);
@@ -100,9 +102,9 @@ export function useCycle() {
           localStorage.setItem('w12_active_cycle', JSON.stringify(data));
         }
       } else if (!cachedCycle) {
-        // Create initial default cycle for user
+        // Create initial default 12-week cycle for user
         const defaultCycle: Cycle = {
-          id: `cycle_${user.name.toLowerCase()}_${Date.now()}`,
+          id: `local_cycle_${user.name.toLowerCase()}_${Date.now()}`,
           user_name: user.name,
           start_date: DEFAULT_CYCLE_START,
           end_date: DEFAULT_CYCLE_END,
@@ -162,11 +164,11 @@ export function useCycle() {
     if (!user) return;
 
     const start = parseISO(startDate);
-    const end = addDays(start, 6 * 7); // 6 semanas (42 dias)
+    const end = addDays(start, 12 * 7); // 12 semanas (84 dias)
     const endDate = format(end, 'yyyy-MM-dd');
 
     const newCycleObj: Cycle = {
-      id: `cycle_${Date.now()}`,
+      id: `local_cycle_${Date.now()}`,
       user_name: user.name,
       start_date: startDate,
       end_date: endDate,
@@ -211,7 +213,7 @@ export function useCycle() {
     if (!user || !cycle) return;
 
     const start = parseISO(newStartDate);
-    const end = addDays(start, 6 * 7); // 6 semanas
+    const end = addDays(start, 12 * 7); // 12 semanas (84 dias)
     const endDate = format(end, 'yyyy-MM-dd');
 
     const updatedCycle: Cycle = {
@@ -220,23 +222,25 @@ export function useCycle() {
       end_date: endDate
     };
 
-    try {
-      const { data, error } = await supabase
-        .from('cycles')
-        .update({ start_date: newStartDate, end_date: endDate })
-        .eq('id', cycle.id)
-        .select()
-        .single();
+    if (!isLocalCycleId(cycle.id)) {
+      try {
+        const { data, error } = await supabase
+          .from('cycles')
+          .update({ start_date: newStartDate, end_date: endDate })
+          .eq('id', cycle.id)
+          .select()
+          .single();
 
-      if (error) throw error;
-      if (data) {
-        setCycle(data);
-        localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(data));
-        localStorage.setItem('w12_active_cycle', JSON.stringify(data));
-        return;
+        if (error) throw error;
+        if (data) {
+          setCycle(data);
+          localStorage.setItem(`w12_cycle_${user.name}`, JSON.stringify(data));
+          localStorage.setItem('w12_active_cycle', JSON.stringify(data));
+          return;
+        }
+      } catch (e) {
+        console.warn("Failed to update cycle dates on Supabase, updating locally:", e);
       }
-    } catch (e) {
-      console.warn("Failed to update cycle dates on Supabase, updating locally:", e);
     }
 
     setCycle(updatedCycle);

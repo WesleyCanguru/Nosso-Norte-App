@@ -1,5 +1,5 @@
-export const CYCLE_START_DATE = new Date(2026, 8, 14); // 14 de Setembro de 2026 (Segunda-feira)
-export const CYCLE_END_DATE = new Date(2026, 9, 25); // 25 de Outubro de 2026 (Domingo)
+export const CYCLE_START_DATE = new Date(2026, 3, 6); // 06 de Abril de 2026 (Segunda-feira)
+export const CYCLE_END_DATE = new Date(2026, 5, 28); // 28 de Junho de 2026 (Domingo)
 
 export function getCycleInfo(customStart?: Date | string, customEnd?: Date | string) {
   const start = customStart 
