@@ -582,7 +582,7 @@ export function Metas() {
                         ref={provided.innerRef}
                         {...provided.draggableProps}
                       >
-                        <div className="lg:col-span-4 sticky top-24">
+                        <div className="lg:col-span-4 lg:sticky lg:top-24">
                           <motion.div 
                             initial={{ opacity: 0, x: -20 }}
                             whileInView={{ opacity: 1, x: 0 }}
@@ -973,12 +973,12 @@ export function Metas() {
               value={formData.motivation || ''}
               onChange={(e) => setFormData({ ...formData, motivation: e.target.value })}
               placeholder="Defina o propósito..."
-              className="w-full bg-surface-hover/20 border border-surface-border rounded-xl px-4 py-3 text-sm leading-relaxed text-secondary outline-none focus:border-primary transition-all resize-none italic"
+              className="w-full bg-surface-hover/20 border border-surface-border rounded-xl px-4 py-3 text-base md:text-sm leading-relaxed text-secondary outline-none focus:border-primary transition-all resize-none italic"
             />
           </div>
 
           <div className="bg-surface-hover/10 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-2 gap-4 border border-surface-border">
-            <div className="space-y-4">
+            <div className="space-y-4 min-w-0">
             <div className="space-y-2">
               <div className="flex items-center justify-between px-1">
                 <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em]">Recorrência Semanal</label>
@@ -992,16 +992,16 @@ export function Metas() {
                 ))}
               </div>
             </div>
-            <div className="flex items-center justify-between gap-4">
-              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] pl-1">Cor</label>
-              <div className="flex gap-2">
+            <div className="flex items-center justify-between gap-3">
+              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] pl-1 shrink-0">Cor</label>
+              <div className="flex flex-wrap justify-end gap-2 p-1">
                 {COLOR_OPTIONS.map(color => (
                   <button key={color} type="button" aria-label={`Cor ${color}`} onClick={() => setFormData({ ...formData, color })} className={cn("w-6 h-6 rounded-full border transition-all transform hover:scale-110", formData.color === color ? "border-primary ring-2 ring-primary/30 scale-110" : "border-transparent")} style={{ backgroundColor: color }} />
                 ))}
               </div>
             </div>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] pl-1 block">Meta Diária</label>
               <div className="flex gap-2 items-start">
                 <input type="number" min={1} value={formData.daily_goal} onChange={(e) => setFormData({ ...formData, daily_goal: Number(e.target.value) })} className="w-16 shrink-0 bg-background border border-surface-border rounded-lg px-2 py-2 text-base font-display font-bold text-secondary text-center outline-none focus:border-primary"/>

@@ -27,14 +27,14 @@ export function Modal({ isOpen, onClose, title, children, className, footer }: M
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
       <div 
         className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300"
         onClick={onClose}
       />
       <div 
         className={cn(
-          "relative w-full max-w-lg max-h-[92vh] flex flex-col bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300",
+          "relative w-full max-w-lg max-h-[92dvh] flex flex-col bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300",
           className
         )}
       >
@@ -47,11 +47,11 @@ export function Modal({ isOpen, onClose, title, children, className, footer }: M
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto flex-1 min-h-0">
+        <div className="p-4 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
           {children}
         </div>
         {footer && (
-          <div className="px-6 py-4 border-t border-surface-border bg-surface shrink-0">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-surface-border bg-surface shrink-0">
             {footer}
           </div>
         )}
