@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { parseISO, format, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Modal } from "@/components/Modal";
+import { CalendarPicker } from "@/components/CalendarPicker";
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -769,12 +770,7 @@ export function Dashboard() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-bold text-text-muted uppercase tracking-[0.2em] ml-2">Nova Data de Início</label>
-                  <input
-                    type="date"
-                    value={newStartDate}
-                    onChange={(e) => setNewStartDate(e.target.value)}
-                    className="w-full bg-background border border-surface-border rounded-xl px-4 py-4 text-sm focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all font-medium"
-                  />
+                  <CalendarPicker value={newStartDate} onChange={setNewStartDate} />
                   <p className="text-[9px] text-text-muted px-2 py-1">
                     A data de término será recalculada automaticamente para 12 semanas a partir desta data.
                   </p>

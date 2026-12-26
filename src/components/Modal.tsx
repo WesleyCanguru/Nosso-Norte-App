@@ -8,9 +8,11 @@ interface ModalProps {
   title: string;
   children: React.ReactNode;
   className?: string;
+  /** Conteúdo fixo no rodapé, sempre visível */
+  footer?: React.ReactNode;
 }
 
-export function Modal({ isOpen, onClose, title, children, className }: ModalProps) {
+export function Modal({ isOpen, onClose, title, children, className, footer }: ModalProps) {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -32,11 +34,11 @@ export function Modal({ isOpen, onClose, title, children, className }: ModalProp
       />
       <div 
         className={cn(
-          "relative w-full max-w-lg bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300",
+          "relative w-full max-w-lg max-h-[92vh] flex flex-col bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300",
           className
         )}
       >
-        <div className="flex items-center justify-between p-6 border-b border-surface-border">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-surface-border shrink-0">
           <h3 className="text-2xl font-serif font-semibold text-secondary">{title}</h3>
           <button 
             onClick={onClose}
@@ -45,9 +47,14 @@ export function Modal({ isOpen, onClose, title, children, className }: ModalProp
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto max-h-[80vh]">
+        <div className="p-6 overflow-y-auto flex-1 min-h-0">
           {children}
         </div>
+        {footer && (
+          <div className="px-6 py-4 border-t border-surface-border bg-surface shrink-0">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

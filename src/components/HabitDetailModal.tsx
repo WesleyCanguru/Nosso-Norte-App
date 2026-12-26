@@ -148,19 +148,6 @@ export function HabitDetailModal({
               </div>
             </div>
 
-            {/* Horário */}
-            <div className="bg-surface border border-surface-border rounded-xl p-3 flex items-start gap-2.5">
-              <Clock className="w-4 h-4 text-secondary shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-[9px] font-bold uppercase tracking-wider text-text-muted">
-                  Horário Previsto
-                </span>
-                <span className="font-semibold text-secondary block mt-0.5">
-                  {habit.time || "Qualquer horário"}
-                </span>
-              </div>
-            </div>
-
             {/* Local */}
             <div className="bg-surface border border-surface-border rounded-xl p-3 flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />

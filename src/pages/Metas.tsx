@@ -34,6 +34,8 @@ import { format, parseISO, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { HabitDetailModal } from "@/components/HabitDetailModal";
+import { InlineSelect } from "@/components/InlineSelect";
+import { CalendarPicker } from "@/components/CalendarPicker";
 
 type Habit = {
   id: string;
@@ -71,6 +73,16 @@ const COLOR_OPTIONS = [
   "#5E6E5A"  // Leaf Green
 ];
 const CATEGORIES = ["Saúde", "Trabalho", "Mental", "Espiritual", "Social", "Lazer", "Finanças"];
+// A esfera deixou de ser escolhida no formulário: ela vem da categoria.
+const AREA_BY_CATEGORY: Record<string, Habit['area']> = {
+  "Saúde": 'corpo',
+  "Trabalho": 'foco',
+  "Finanças": 'foco',
+  "Mental": 'alma',
+  "Espiritual": 'alma',
+  "Social": 'alma',
+  "Lazer": 'alma'
+};
 
 export function Metas() {
   const user = useUser();
@@ -138,6 +150,9 @@ export function Metas() {
     
     // Preparar dados para inserção/update
     const cleanData = { ...formData, user_name: user.name };
+    if (cleanData.category && AREA_BY_CATEGORY[cleanData.category]) {
+      cleanData.area = AREA_BY_CATEGORY[cleanData.category];
+    }
     
     // Se goal_id for string vazia, deve ser null para o Supabase (UUID)
     if (cleanData.goal_id === "") {
@@ -881,119 +896,137 @@ export function Metas() {
       </section>
 
       <Modal isOpen={isCycleModalOpen} onClose={() => setIsCycleModalOpen(false)} title="Arquitetar Ciclo">
-        <div className="space-y-10 p-2">
-          <div className="space-y-6">
+        <div className="space-y-5">
+          <div className="space-y-3">
             <div className="flex items-center justify-between"><label className="text-[10px] font-bold text-text-muted uppercase tracking-[0.4em]">Marco Zero (Início)</label><div className="flex items-center gap-2 text-primary"><Calendar className="w-4 h-4" /><span className="text-xs font-bold uppercase">{format(parseISO(newCycleStartDate), "dd 'de' MMMM", { locale: ptBR })}</span></div></div>
-            <div className="bg-surface-hover/30 border border-surface-border rounded-[2.5rem] p-8"><input type="date" value={newCycleStartDate} onChange={(e) => setNewCycleStartDate(e.target.value)} className="w-full bg-transparent border-none text-4xl font-display font-bold text-secondary outline-none text-center cursor-pointer hover:text-primary transition-colors"/><p className="text-center text-[10px] text-text-muted font-bold uppercase tracking-widest mt-4">Toque para alterar a data</p></div>
+            <CalendarPicker value={newCycleStartDate} onChange={setNewCycleStartDate} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-6 bg-surface border border-surface-border rounded-3xl space-y-2"><p className="text-[8px] font-bold text-text-muted uppercase tracking-[0.2em]">Duração</p><p className="text-xl font-bold text-secondary italic">12 Semanas</p></div>
-            <div className="p-6 bg-primary/5 border border-primary/20 rounded-3xl space-y-2"><p className="text-[8px] font-bold text-primary/60 uppercase tracking-[0.2em]">Horizonte Final</p><p className="text-xl font-bold text-primary">{format(addDays(parseISO(newCycleStartDate), 84), "dd/MM/yy")}</p></div>
+            <div className="p-4 bg-surface border border-surface-border rounded-2xl space-y-1"><p className="text-[8px] font-bold text-text-muted uppercase tracking-[0.2em]">Duração</p><p className="text-xl font-bold text-secondary italic">12 Semanas</p></div>
+            <div className="p-4 bg-primary/5 border border-primary/20 rounded-2xl space-y-1"><p className="text-[8px] font-bold text-primary/60 uppercase tracking-[0.2em]">Horizonte Final</p><p className="text-xl font-bold text-primary">{format(addDays(parseISO(newCycleStartDate), 84), "dd/MM/yy")}</p></div>
           </div>
-          <Button onClick={async () => { await startNewCycle(newCycleStartDate); setIsCycleModalOpen(false); }} className="w-full py-10 text-lg font-bold rounded-[2rem] bg-secondary text-white uppercase tracking-[0.2em]">Sincronizar Cronograma</Button>
+          <Button onClick={async () => { await startNewCycle(newCycleStartDate); setIsCycleModalOpen(false); }} className="w-full py-5 text-xs font-bold rounded-2xl bg-secondary text-white uppercase tracking-[0.2em]">Sincronizar Cronograma</Button>
         </div>
       </Modal>
 
-      <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); setEditingHabit(null); }} title={editingHabit ? "Ajustar Hábito" : "Novo Hábito"}>
-        <div className="space-y-6 md:space-y-8 p-1 overflow-y-auto max-h-[85vh] scrollbar-hide">
-          <div className="space-y-2">
-            <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.4em] block pl-1">Nome do Hábito</label>
-            <input 
-              type="text" 
-              value={formData.name} 
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })} 
-              className="w-full bg-surface-hover/30 border border-surface-border rounded-xl px-6 py-8 text-2xl font-display font-bold text-secondary outline-none focus:border-primary transition-all placeholder:opacity-20 uppercase" 
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => { setIsModalOpen(false); setEditingHabit(null); }}
+        title={editingHabit ? "Ajustar Hábito" : "Novo Hábito"}
+        className="max-w-2xl"
+        footer={
+          <Button onClick={saveHabit} className="w-full py-4 text-[10px] font-bold rounded-2xl shadow-xl transition-all bg-secondary text-white uppercase tracking-[0.3em] hover:scale-[1.01] active:scale-95">Consolidar Hábito</Button>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] block pl-1">Nome do Hábito</label>
+            <textarea
+              rows={1}
+              value={formData.name || ''}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/\n/g, ' ') })}
+              className="w-full bg-surface-hover/30 border border-surface-border rounded-xl px-4 py-3 text-lg leading-snug font-display font-bold text-secondary outline-none focus:border-primary transition-all placeholder:opacity-20 uppercase resize-none field-sizing-content min-h-[52px] block"
               placeholder="EX: MEDITAÇÃO PROFUNDA"
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-3">
-              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.4em] block pl-1">Esfera de Atuação</label>
-              <div className="grid grid-cols-1 gap-2">
-                {AREAS.map((area) => (
-                  <button 
-                    key={area.id} 
-                    onClick={() => setFormData({ ...formData, area: area.id as any })} 
-                    className={cn(
-                      "p-3 rounded-xl flex items-center justify-between px-5 border transition-all text-[10px] font-bold uppercase tracking-widest", 
-                      formData.area === area.id 
-                        ? "bg-secondary text-white border-secondary shadow-lg" 
-                        : "bg-surface-hover/20 border-surface-border text-text-muted opacity-60 hover:opacity-100"
-                    )}
-                  >
-                    <span>{area.name}</span>
-                    <div className={cn("w-1.5 h-1.5 rounded-full", formData.area === area.id ? "bg-primary" : "bg-surface-border")} />
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-3">
-              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.4em] block pl-1">Por que isso é inegociável?</label>
-              <textarea 
-                value={formData.motivation} 
-                onChange={(e) => setFormData({ ...formData, motivation: e.target.value })} 
-                placeholder="Defina o propósito..." 
-                className="w-full h-[126px] bg-surface-hover/20 border border-surface-border rounded-xl px-5 py-4 text-xs font-light text-secondary outline-none focus:border-primary transition-all resize-none italic"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] flex items-center gap-2 pl-1"><Clock className="w-3 h-3" /> Horário</label>
-              <input type="time" value={formData.time} onChange={(e) => setFormData({ ...formData, time: e.target.value })} className="w-full bg-surface-hover/20 border border-surface-border rounded-xl px-4 py-3 text-xs font-bold text-secondary outline-none focus:border-primary transition-all"/>
-            </div>
-            <div className="space-y-2">
-              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] flex items-center gap-2 pl-1"><Tag className="w-3 h-3" /> Categoria</label>
-              <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="w-full bg-surface-hover/20 border border-surface-border rounded-xl px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-secondary outline-none focus:border-primary transition-all appearance-none cursor-pointer">{CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}</select>
-            </div>
-            <div className="space-y-2 col-span-2 md:col-span-1">
-              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] pl-1">Arquitetura (Cor)</label>
-              <div className="flex gap-2 justify-between bg-surface-hover/20 border border-surface-border rounded-xl p-2">
-                {COLOR_OPTIONS.map(color => (
-                  <button key={color} onClick={() => setFormData({ ...formData, color })} className={cn("w-6 h-6 rounded-full border transition-all transform hover:scale-110", formData.color === color ? "border-primary ring-2 ring-primary/20 scale-110" : "border-transparent")} style={{ backgroundColor: color }} />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3">
+          <div className="space-y-1.5">
             <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] flex items-center gap-2 pl-1"><Target className="w-3 h-3" /> Conectar à Meta Maior</label>
-            <select value={formData.goal_id} onChange={(e) => setFormData({ ...formData, goal_id: e.target.value })} className="w-full bg-surface-hover/20 border border-surface-border rounded-xl px-5 py-4 text-[10px] font-bold uppercase tracking-[0.2em] text-secondary outline-none focus:border-primary transition-all appearance-none cursor-pointer">
-              <option value="">Nenhuma meta vinculada</option>
-              {outcomes.map(o => (<option key={o.id} value={o.id}>{o.title}</option>))}
-            </select>
+            <InlineSelect
+              value={formData.goal_id || ''}
+              placeholder="Nenhuma meta vinculada"
+              options={[{ value: '', label: 'Nenhuma meta vinculada' }, ...outcomes.map(o => ({ value: o.id, label: o.title }))]}
+              onChange={(goalId) => {
+                // O hábito herda a cor dos outros hábitos da mesma meta (pode ser trocada abaixo).
+                const sibling = goalId ? habits.find(h => h.goal_id === goalId && h.color && h.id !== editingHabit?.id) : undefined;
+                setFormData({ ...formData, goal_id: goalId, color: sibling?.color || formData.color });
+              }}
+            />
           </div>
 
-          <div className="bg-surface-hover/10 rounded-3xl p-6 md:p-8 space-y-6 border border-surface-border">
+          <div className="space-y-1.5">
+            <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] flex items-center gap-2 pl-1"><Tag className="w-3 h-3" /> Categoria</label>
+            <div className="flex flex-wrap gap-1.5">
+              {CATEGORIES.map(c => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={formData.category === c}
+                  onClick={() => setFormData({ ...formData, category: c })}
+                  className={cn(
+                    "px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border transition-all",
+                    formData.category === c
+                      ? "bg-secondary text-white border-secondary shadow-md"
+                      : "bg-surface-hover/20 border-surface-border text-text-muted hover:text-secondary"
+                  )}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] block pl-1">Por que isso é inegociável?</label>
+            <textarea
+              rows={3}
+              value={formData.motivation || ''}
+              onChange={(e) => setFormData({ ...formData, motivation: e.target.value })}
+              placeholder="Defina o propósito..."
+              className="w-full bg-surface-hover/20 border border-surface-border rounded-xl px-4 py-3 text-sm leading-relaxed text-secondary outline-none focus:border-primary transition-all resize-none italic"
+            />
+          </div>
+
+          <div className="bg-surface-hover/10 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-2 gap-4 border border-surface-border">
             <div className="space-y-4">
+            <div className="space-y-2">
               <div className="flex items-center justify-between px-1">
-                <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.4em]">Recorrência Semanal</label>
-                <span className="text-[10px] font-bold text-primary">{formData.frequency_per_week} dias</span>
+                <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em]">Recorrência Semanal</label>
+                <span className="text-[10px] font-bold text-primary">{formData.frequency_per_week} {formData.frequency_per_week === 1 ? 'dia' : 'dias'}</span>
               </div>
               <div className="flex gap-1.5">
                 {[1, 2, 3, 4, 5, 6, 7].map((num) => (
-                  <button key={num} onClick={() => setFormData({ ...formData, frequency_per_week: num })} className={cn("flex-1 py-3 rounded-lg text-[10px] font-bold transition-all border", formData.frequency_per_week === num ? "bg-secondary text-white border-secondary shadow-lg scale-105" : "bg-background border-surface-border text-text-muted")}>
+                  <button key={num} type="button" onClick={() => setFormData({ ...formData, frequency_per_week: num })} className={cn("flex-1 py-2.5 rounded-lg text-[11px] font-bold transition-all border", formData.frequency_per_week === num ? "bg-secondary text-white border-secondary shadow-md" : "bg-background border-surface-border text-text-muted")}>
                     {num}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="flex flex-col md:flex-row gap-6">
-              <div className="flex-1 space-y-3">
-                <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.4em] pl-1">Meta Diária</label>
-                <div className="flex gap-3">
-                  <input type="number" value={formData.daily_goal} onChange={(e) => setFormData({ ...formData, daily_goal: Number(e.target.value) })} className="flex-1 bg-background border border-surface-border rounded-xl px-5 py-3 text-lg font-display font-bold text-secondary outline-none focus:border-primary"/>
-                  <select value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })} className="flex-1 bg-background border border-surface-border rounded-xl px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-secondary">
-                    {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
-                  </select>
+            <div className="flex items-center justify-between gap-4">
+              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] pl-1">Cor</label>
+              <div className="flex gap-2">
+                {COLOR_OPTIONS.map(color => (
+                  <button key={color} type="button" aria-label={`Cor ${color}`} onClick={() => setFormData({ ...formData, color })} className={cn("w-6 h-6 rounded-full border transition-all transform hover:scale-110", formData.color === color ? "border-primary ring-2 ring-primary/30 scale-110" : "border-transparent")} style={{ backgroundColor: color }} />
+                ))}
+              </div>
+            </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] pl-1 block">Meta Diária</label>
+              <div className="flex gap-2 items-start">
+                <input type="number" min={1} value={formData.daily_goal} onChange={(e) => setFormData({ ...formData, daily_goal: Number(e.target.value) })} className="w-16 shrink-0 bg-background border border-surface-border rounded-lg px-2 py-2 text-base font-display font-bold text-secondary text-center outline-none focus:border-primary"/>
+                <div className="flex flex-wrap gap-1.5 flex-1">
+                  {UNITS.map(u => (
+                    <button
+                      key={u}
+                      type="button"
+                      aria-pressed={formData.unit === u}
+                      onClick={() => setFormData({ ...formData, unit: u })}
+                      className={cn(
+                        "px-2.5 py-2 rounded-lg text-[9px] font-bold uppercase tracking-widest border transition-all",
+                        formData.unit === u
+                          ? "bg-secondary text-white border-secondary shadow-md"
+                          : "bg-background border-surface-border text-text-muted hover:text-secondary"
+                      )}
+                    >
+                      {u}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
-          
-          <Button onClick={saveHabit} className="w-full py-8 text-[10px] font-bold rounded-2xl shadow-xl transition-all bg-secondary text-white uppercase tracking-[0.3em] hover:scale-[1.01] active:scale-95">Consolidar Hábito</Button>
+
         </div>
       </Modal>
 
@@ -1013,15 +1046,24 @@ export function Metas() {
 
           <div className="space-y-2">
             <label className="text-[9px] font-bold text-text-muted uppercase tracking-[0.3em] block pl-1">Semana de Conquista</label>
-            <select 
-              value={completeWeek} 
-              onChange={(e) => setCompleteWeek(Number(e.target.value))} 
-              className="w-full bg-surface-hover/20 border border-surface-border rounded-xl px-4 py-3 text-xs font-bold uppercase tracking-widest text-secondary outline-none focus:border-primary transition-all appearance-none cursor-pointer"
-            >
+<div className="grid grid-cols-6 gap-1.5">
               {Array.from({ length: cycleInfo?.totalWeeks || 12 }, (_, i) => i + 1).map(w => (
-                <option key={w} value={w}>Semana {w}</option>
+                <button
+                  key={w}
+                  type="button"
+                  aria-pressed={completeWeek === w}
+                  onClick={() => setCompleteWeek(w)}
+                  className={cn(
+                    "py-2.5 rounded-lg text-[11px] font-bold border transition-all",
+                    completeWeek === w
+                      ? "bg-secondary text-white border-secondary shadow-md"
+                      : "bg-surface-hover/20 border-surface-border text-text-muted hover:text-secondary"
+                  )}
+                >
+                  {w}
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
           <Button 
